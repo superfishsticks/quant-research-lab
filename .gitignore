@@ -14,3 +14,6 @@ microstructure-research/breadth_data/
 
 # Part IV: per-window impact data (27MB), regenerate with impact-calibration/calibrate_impact.py
 microstructure-research/impact-calibration/results/impact_windows.csv
+
+# Part V: per-path accounting output (5MB), regenerate with experiments/18_complete_accounting.py
+execution-research/results/18_complete_accounting_raw.csv

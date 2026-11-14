@@ -89,6 +89,22 @@ engine assumed (0.6). The daily estimate is **2.28** (95% CI 1.77–2.76). The s
 closer to linear at hour-scale windows. The result feeds back into the execution study:
 [`../execution-research/docs/FINDINGS_PART_IV.md`](../execution-research/docs/FINDINGS_PART_IV.md).
 
+**From the market's net flow to one trader's cost: [`impact-identification/`](impact-identification/)
+(Part V).** The calibration above measured how far the *price* moves per unit of the
+market's net buying. Three follow-up checks, using a two-equation model of 1-minute
+returns and flow (after Hasbrouck 1991):
+
+- Past returns explain at most 1% of flow, so "buying chases price" is a small effect at
+  lags of a minute or more.
+- 40 to 50% of the same-minute price push fades: 40% within 20 minutes, about 50% when
+  the model is allowed to look back an hour. What remains, 9.5 to 10.9 in the median coin
+  (10.9 [9.9, 12.4] in the main run), agrees with the plain daily slope (8.3).
+- A trader pays the *average* of the push while buying, not all of it. So the engine's
+  cost constant is about **1.5** (square-root form) or **4.1 to 5.5** (linear), not 2.28.
+
+Public trade data cannot decide between the linear and square-root shapes for a single
+trader's order. That limit is stated, not solved.
+
 ## Honest framing, stated once, applies throughout
 Every "0.00%" or "zero activity" result above is a *correct, structural* answer given the stated
 cost assumption (Binance's real published fee schedule) — not a bug, and checked mechanistically

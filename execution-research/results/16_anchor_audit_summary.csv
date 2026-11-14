@@ -1,0 +1,6 @@
+"fixed 5%, fill-price metric",bps per rupee traded
+published metric (legacy anchor),180.89
+after fixing Bug #6 only (new order at every signal flip),137.14
+after fixing Bug #5 as well (decision price = signal-day close),75.66
+   of which: market impact actually paid,17.5
+   of which: price drift between decision and fills,58.16

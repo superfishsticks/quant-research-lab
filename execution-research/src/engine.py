@@ -27,6 +27,9 @@ class Fill:
     price: float        # price actually transacted at, impact included
     participation: float
     impact_bps: float
+    day: int = -1       # row number of the fill (added in Part V, for the accounting)
+    close: float = float("nan")   # that day's close, before impact
+    fee: float = 0.0    # broker/exchange fee paid on this fill, in rupees
 
 
 @dataclass
@@ -42,6 +45,7 @@ class Config:
     cost_pct: float = COST_PCT
     impact_c: float = IMPACT_C
     impact_delta: float = 0.5      # 0.5 = square-root law (default, published runs); 1.0 = linear
+    anchor: str = "legacy"         # "legacy" | "arrival" -- see FINDINGS_PART_V.md, Bugs #5 and #6
 
     def __str__(self):
         if self.mode == "fixed":
@@ -81,13 +85,35 @@ def _participation_rate(cfg, direction, price_dec, ref):
     return float(np.clip(cfg.participation * u, 0.01, 0.25)), adverse
 
 
-def backtest(d, cfg=None, signal_col="signal"):
-    """Run one configuration over one price path. Returns (portfolio_value, fills)."""
+def backtest(d, cfg=None, signal_col="signal", trace=None):
+    """Run one configuration over one price path. Returns (portfolio_value, fills).
+
+    Where the order's reference ("decision") price comes from -- cfg.anchor:
+
+      "legacy"   the behaviour of Parts I-IV, kept so every published number still
+                 reproduces. ref = YESTERDAY's close on the first day the position is
+                 off-target, and it is only cleared when the gap closes to zero. Two
+                 flaws, found in Part V:
+                   Bug #5  the signal is computed from TODAY's close, so a ref taken
+                           from yesterday's close predates the decision. The jump that
+                           triggered the signal is booked as "execution cost".
+                   Bug #6  if the signal flips before the order finished, the gap never
+                           hits zero, so the new order in the opposite direction keeps
+                           the OLD order's ref.
+      "arrival"  ref = the close of the day the signal changed (the price at which the
+                 decision could first have been acted on). A new order, with a new ref,
+                 starts at every signal change.
+
+    Pass a list as `trace` to receive one dict per tradable day (close, signal, shares
+    held after trading, rupees of impact and fees paid). src/accounting.py uses it.
+    """
     cfg = cfg or Config()
     cash, shares, ref = cfg.capital, 0.0, None
     fills, values, index = [], [], []
+    prev_sig, day = None, -1
 
     for ts, row in d.iterrows():
+        day += 1
         close = row["close"]
         sig = row[signal_col]
 
@@ -107,11 +133,18 @@ def backtest(d, cfg=None, signal_col="signal"):
         target = (value / close) if sig == 1 else 0.0
         gap = target - shares                      # WANTED -- strategy's output
 
+        arrival_day = False
+        if cfg.anchor == "arrival" and sig != prev_sig:
+            ref, arrival_day = close, True         # new decision -> new order, new anchor
+        prev_sig = sig
+        impact_rs = fee_rs = 0.0
+
         if abs(gap) > 1e-6:
             if ref is None:
                 ref = price_dec                    # anchor the order
             direction = float(np.sign(gap))
-            part, _ = _participation_rate(cfg, direction, price_dec, ref)
+            # on the arrival day nothing has moved yet, so the rule sees "no move"
+            part, _ = _participation_rate(cfg, direction, ref if arrival_day else price_dec, ref)
 
             allowed = part * vol_for_cap           # ALLOWED -- market's constraint
             qty = min(abs(gap), allowed, REALISM_CAP * row["volume"])
@@ -123,11 +156,16 @@ def backtest(d, cfg=None, signal_col="signal"):
                 cash += (-notional - notional * cfg.cost_pct) if direction > 0 \
                     else (notional - notional * cfg.cost_pct)
                 shares += direction * qty
-                fills.append(Fill(ref, direction, qty, fill_price, part, impact * 1e4))
-        else:
+                impact_rs, fee_rs = qty * close * impact, notional * cfg.cost_pct
+                fills.append(Fill(ref, direction, qty, fill_price, part, impact * 1e4,
+                                  day, close, fee_rs))
+        elif cfg.anchor == "legacy":
             ref = None                             # order complete, reset anchor
 
         values.append(cash + shares * close); index.append(ts)
+        if trace is not None:
+            trace.append(dict(day=day, close=close, sig=sig, shares=shares, cash=cash,
+                              impact_rs=impact_rs, fee_rs=fee_rs))
 
     return pd.Series(values, index=index), fills
 

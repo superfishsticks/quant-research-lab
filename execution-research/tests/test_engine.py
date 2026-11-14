@@ -32,6 +32,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from src import (make_path, Config, backtest, order_table,
                  implementation_shortfall, shortfall_equal_weighted, score)
 from src.signals import autocorrelation
+from src.accounting import complete_accounting
+from src.engine import fills_to_frame
 
 
 @pytest.fixture(scope="module")
@@ -126,6 +128,67 @@ def test_autocorrelation_of_random_walk_is_near_zero(path):
 def test_monte_carlo_is_reproducible():
     """Same seed must give the same answer, or none of the CIs mean anything."""
     assert score(make_path(7), Config()) == score(make_path(7), Config())
+
+
+# ---- Part V: regression guards for Bugs #5 and #6 and for the complete accounting ----
+
+def test_default_anchor_is_still_the_published_one(path):
+    """The corrected anchor is opt-in. With defaults, the engine must return the exact
+    number stored for this path in the published Monte Carlo output."""
+    published = pd.read_csv(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                                         "results", "05_monte_carlo_raw.csv"))["fixed 5% (baseline)"].iloc[0]
+    assert score(path, Config()) == pytest.approx(published, rel=1e-9)
+
+
+def test_arrival_anchor_is_the_signal_day_close(path):
+    """Bug #5 and #6 guard. With anchor='arrival', every fill must be benchmarked
+    against the close of the most recent day the signal changed -- never yesterday's
+    close, and never a ref left over from the previous order."""
+    d = path.reset_index(drop=True)
+    _, fills = backtest(d, Config(anchor="arrival"))
+    f = fills_to_frame(fills)
+    change = d["signal"].ne(d["signal"].shift(1)) & d["vol_forecast"].notna()
+    change.loc[d["vol_forecast"].first_valid_index()] = True
+    decision_day = pd.Series(np.where(change, d.index, np.nan)).ffill()
+    expected = d["close"].loc[decision_day.loc[f["day"]].astype(int).values].values
+    assert np.allclose(f["ref"].values, expected)
+
+
+def test_legacy_anchor_has_the_bug(path):
+    """If this ever stops failing-by-design, the legacy mode no longer reproduces the
+    published behaviour: some legacy fills must carry a ref inherited from an older order."""
+    d = path.reset_index(drop=True)
+    _, legacy = backtest(d, Config())
+    _, fixed = backtest(d, Config(anchor="arrival"))
+    assert len(legacy) == len(fixed)                       # same fills (fixed rule ignores ref)
+    refs_per_signal_change = len({f.ref for f in fixed})
+    assert len({f.ref for f in legacy}) < refs_per_signal_change
+
+
+def test_accounting_adds_up(path):
+    """delay + impact + fees must equal paper value minus real value, to the rupee."""
+    for cfg in (Config(anchor="arrival"), Config(mode="adaptive", anchor="arrival"), Config()):
+        r = complete_accounting(path, cfg)
+        assert abs(r["identity_gap_bps"]) < 1e-6
+        assert r["total_bps"] == pytest.approx(r["executed_bps"] + r["opportunity_bps"] + r["fees_bps"])
+
+
+def test_total_cost_difference_is_minus_pnl_difference(path):
+    """Two rules on the same path share one paper portfolio, so the gap in their total
+    cost must be exactly the gap in their P&L with the sign flipped."""
+    a = complete_accounting(path, Config(anchor="arrival"))
+    b = complete_accounting(path, Config(mode="adaptive", anchor="arrival"))
+    assert (a["total_bps"] - b["total_bps"]) == pytest.approx(-(a["pnl_pct"] - b["pnl_pct"]) * 100, abs=1e-6)
+
+
+def test_no_trading_costs_means_no_total_cost_for_instant_fills(path):
+    """With no impact, no fees and no participation limit that binds, the real portfolio
+    IS the paper portfolio: total cost must be zero. Catches any drift between the
+    engine's and the paper portfolio's timing conventions."""
+    d = path.copy()
+    d["volume"] = 1e12; d["vol_forecast"] = d["vol_forecast"].where(d["vol_forecast"].isna(), 1e12)
+    r = complete_accounting(d, Config(anchor="arrival", participation=0.25, impact=False, cost_pct=0.0))
+    assert abs(r["total_bps"]) < 1e-6
 
 
 if __name__ == "__main__":

@@ -1,5 +1,50 @@
 # Changelog
 
+## 2026-11-14: Part V, what the shortfall number was measuring
+
+Full write-up: [`execution-research/docs/FINDINGS_PART_V.md`](execution-research/docs/FINDINGS_PART_V.md)
+and the illustrated report [`research_update_part_v.pdf`](research_update_part_v.pdf).
+
+### Found
+- **Bug #5**: the order's reference price was the close *before* the signal existed.
+- **Bug #6**: after a signal flip, the new order kept the old order's reference price
+  (35% of traded rupees).
+- **Correction #5**: the fill-price metric has no term for untraded shares. With it, the
+  headline "adaptive loses 17.2 bps" becomes "adaptive's total cost is 32 bps of capital
+  lower [−42, −23], because it trades 8% less". Against a turnover-matched constant rate
+  it is no better.
+- **Retraction #6**: the inverted rule's fill-price advantage (Part III) was an artefact
+  of the anchoring bugs.
+- **Retraction #7**: Part IV's "best execution speed" exists only in the fill-price metric.
+- **Correction #8**: Part IV used a price-displacement constant (2.28) as the engine's
+  cost constant. The cost constant is about 1.5 (square-root) or 4.1 to 5.5 (linear).
+- Part III's open question (why the ease rule gets worse fill prices) is answered: a
+  selection effect, shown by a one-line theorem and a single-order laboratory.
+
+### Added
+- `execution-research/src/accounting.py`: complete cost accounting (traded shares,
+  untraded shares, impact, fees; they add up to paper value minus real value exactly).
+- `execution-research/experiments/16` to `20`: anchor audit, single-order laboratory,
+  the 1,000-path complete rerun, speed and capacity, figures.
+- `microstructure-research/impact-identification/`: temporary vs permanent impact,
+  reverse-causality check, displacement-to-cost conversion, with a planted-answer test.
+- 6 new tests (17 total), including one that feeds the accounting a case whose true cost
+  is zero.
+- `execution-research/docs/FINDINGS_PART_V.md`, `research_update_part_v.pdf`.
+
+### Changed
+- `execution-research/src/engine.py`: `Config(anchor="arrival")` fixes Bugs #5 and #6.
+  The default stays `"legacy"`, so every published number still reproduces exactly (rerun
+  and compared); a new test pins one path's exact value. `backtest(..., trace=[])` returns the daily record the accounting needs.
+- READMEs, `FINDINGS.md`, `FINDINGS_PART_III.md`, `FINDINGS_PART_IV.md`: correction notes
+  pointing to Part V. Earlier text is left as written.
+- `research_update_part_iv.pdf`: a correction box on the first page.
+- `requirements.txt`: adds scipy and statsmodels (used since Part IV).
+
+### Verification
+Legacy mode reproduces 17.16 bps [15.60, 18.71] and 180.89 bps. The accounting identity
+holds to 1e-6 bps on all 35,000 runs. The impact estimator recovers a planted answer.
+
 ## 2026-11-14: Part IV, closing the open questions with real data
 
 Full write-up: [`execution-research/docs/FINDINGS_PART_IV.md`](execution-research/docs/FINDINGS_PART_IV.md)

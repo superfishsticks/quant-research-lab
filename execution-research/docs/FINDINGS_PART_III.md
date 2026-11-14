@@ -1,5 +1,10 @@
 # Findings, Part III — regimes, an inverted rule, and a metric that was wrong
 
+> **Resolved in [Part V](FINDINGS_PART_V.md).** The unexplained mechanism in section 1 is
+> a selection effect in the metric, not something prices do. The inverted rule's
+> fill-price win in section 2 came from the anchoring bugs (#5, #6). Section 3's
+> conclusion, that P&L is the metric that matters, is proved there.
+
 Appended after Parts I and II. This part contains the study's largest correction:
 **the headline result of Part I is a statement about one metric, and it reverses
 under another.**

@@ -10,7 +10,7 @@ background.
 ## [→ Execution Cost Research](execution-research/)
 
 A backtesting engine and an execution-algorithm study. Findings are documented
-across three parts in [`docs/`](execution-research/docs/), including every
+across five parts in [`docs/`](execution-research/docs/), including every
 measurement error that had to be corrected to reach them.
 
 | | what went wrong | effect |
@@ -23,11 +23,20 @@ measurement error that had to be corrected to reach them.
 | Retraction #2 | read an interior optimum off a single path | withdrawn |
 | Retraction #3 | judged a component by forecast accuracy, not by its cost | withdrawn |
 | Correction #4 | reported a shortfall result as *the* finding; P&L reverses it | claim narrowed |
+| Bug #5 | the order's reference price predated the signal that created the order | the move that triggered each order was booked as its execution cost |
+| Bug #6 | after a signal flip, the new order inherited the old order's reference price | 35% of traded rupees scored against a stale price |
+| Correction #5 | the cost metric counted only shares that traded, never the ones that did not | the headline "adaptive loses 17.2 bps" is a selection effect; total cost is 32 bps *lower* |
+| Retraction #6 | "the inverted rule gets better fill prices" | an artefact of the anchoring bugs (#5, #6) |
+| Retraction #7 | "realistic impact creates a best execution speed" | true only of the flawed metric; for this account total cost is lowest at the slowest rates |
+| Correction #8 | used a price-displacement constant (2.28) as a cost constant | the cost constant is about 1.5 |
 
-**Part IV (Nov 2026)** re-tested this result with an impact constant measured on real
-trades (2.28, not the assumed 0.6) and with realistic volume. The adaptive rule still loses
-in all 10 conditions, and a "best execution speed" appears that the old model could not
-produce. See [`docs/FINDINGS_PART_IV.md`](execution-research/docs/FINDINGS_PART_IV.md).
+**Part IV (Nov 2026)** tested the simulated assumptions against real Binance trades.
+**Part V (Nov 2026)** then found that the cost metric itself was incomplete. With the
+untraded shares counted, no price-reactive execution rule shows a gain or loss from price
+moves on an unpredictable price; rules differ in how much impact and fees they pay. A one-line
+theorem, a single-order laboratory and a 1,000-path rerun all agree. See
+[`docs/FINDINGS_PART_V.md`](execution-research/docs/FINDINGS_PART_V.md) and the
+illustrated [`research_update_part_v.pdf`](research_update_part_v.pdf).
 
 ## [→ Signal Parameter Research](signal-research/)
 
@@ -60,7 +69,9 @@ land on **no validated signal, and no profitable strategy net of realistic costs
 > noisy signal is a working answer, not a failed one.
 
 **Part IV (Nov 2026)** extended the OFI test to all 9 pairs, pre-registered and corrected
-for multiple testing: 0 of 9 pass out-of-sample, and nothing is tradeable.
+for multiple testing: 0 of 9 pass out-of-sample, and nothing is tradeable. **Part V** used
+the same data to separate temporary from permanent price impact: 40 to 50% of a minute's
+price push fades within the hour.
 
 ## Supporting work
 
@@ -73,17 +84,19 @@ for multiple testing: 0 of 9 pass out-of-sample, and nothing is tradeable.
 
 ## Change history
 
-See [`CHANGELOG.md`](CHANGELOG.md) and the illustrated
-[`research_update_part_iv.pdf`](research_update_part_iv.pdf).
+See [`CHANGELOG.md`](CHANGELOG.md) and the two illustrated updates:
+[`research_update_part_v.pdf`](research_update_part_v.pdf) (the current reading) and
+[`research_update_part_iv.pdf`](research_update_part_iv.pdf) (kept for the record, with
+its corrections marked on the first page).
 
 ## Stack
 
-Python · pandas · NumPy · Matplotlib · pytest
+Python · pandas · NumPy · SciPy · statsmodels · Matplotlib · pytest
 
 ## What this is
 
 A learning record, deliberately honest about being one. Several results are
-negative, four claims were corrected or retracted after being made, and the
+negative, eight claims were corrected or retracted after being made, and the
 limitations sections are written to be read.
 
 The judgement being demonstrated is not "I built a strategy that works" — it is

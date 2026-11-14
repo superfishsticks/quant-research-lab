@@ -1,5 +1,18 @@
 # Findings, Part IV: closing the open questions with real data
 
+> **Corrected by [Part V](FINDINGS_PART_V.md).** Three statements below did not survive:
+>
+> 1. **Study D, "the headline survives".** True of the fill-price metric, which Part V
+>    shows is incomplete. Counting untraded shares, the adaptive rule's total cost is
+>    *lower* than the constant rule's, and only because it trades less.
+> 2. **Study D, "a best speed appears".** An artefact of the same metric. Total cost is
+>    lowest at the slowest rates, which is what P&L was already saying.
+> 3. **Study B, "C ≈ 2.28, so 0.6 is rejected".** 2.28 measures how far the price moves.
+>    The engine needs what the trader pays, which is about two thirds of that: 1.5.
+>    Study D's runs at C = 2.28 and linear 8.27 therefore charged too much impact.
+>
+> Studies A and C stand. The text below is left as written.
+
 Parts I–III ended with a list of things they could not settle. Most of those items
 came down to one weakness: the execution study ran on **synthetic** data, with an
 impact constant taken from the literature and volume that was pure noise. Part IV

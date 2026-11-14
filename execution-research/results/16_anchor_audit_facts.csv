@@ -1,0 +1,6 @@
+fact,value
+"share of traded rupees scored against an inherited (stale) ref, %",35.11
+"average move on the decision day, in the order's direction, bps",54.34
+"share of orders whose decision-day move was in the order's direction, %",68.47
+orders per path (signal changes that traded),18.13
+"share of orders cut short by the next signal change, %",37.89

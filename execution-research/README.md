@@ -3,26 +3,46 @@
 A backtesting engine built to answer one question: **does an "intelligent"
 adaptive execution algorithm actually beat a dumb constant one?**
 
-The answer turned out to be no — but arriving at a *trustworthy* no took four
-rounds of tearing down my own measurement. That process is documented in
-[`docs/FINDINGS.md`](docs/FINDINGS.md), which is the part worth reading.
+The first answer was "no, it loses". Five rounds of tearing down my own measurement
+later, the answer is that the question was being scored with the wrong ruler: measured
+completely, the adaptive rule is a slower constant rule in disguise, and reacting to
+price earns nothing on a price that cannot be predicted. That process is documented
+in [`docs/`](docs/), ending with [`FINDINGS_PART_V.md`](docs/FINDINGS_PART_V.md). It is
+the part worth reading.
 
 ## Result
 
+> **Read this first (Part V, November 2026).** The headline below was measured with a
+> metric that looked only at the shares that traded. It had two anchoring bugs and no
+> term for shares that were *not* traded. Measured completely, the adaptive rule does not
+> lose: its worse fill prices (+21 bps per rupee traded) are cancelled by what it saved on
+> the shares it never bought, and its **total cost is 32 bps of capital lower**
+> [−42, −23], only because it trades 8% less. Against a constant rate with the same
+> turnover it is no better. The full account is in
+> [`docs/FINDINGS_PART_V.md`](docs/FINDINGS_PART_V.md). The original result is kept below
+> because it reproduces exactly and because how it went wrong is the most useful thing here.
+
+![What the published number was made of](results/fig6_anchor_waterfall.png)
+
+![Complete accounting](results/fig8_complete_accounting.png)
+
+### The original headline (Parts I to IV)
+
 ![Monte Carlo](results/fig1_monte_carlo.png)
 
-An urgency-based adaptive execution rule underperforms a constant participation
-rate by **17.2 bps** (95% CI [15.6, 18.7]), losing on **94.7% of 300 independent
+An urgency-based adaptive execution rule gets worse fill prices than a constant
+participation rate by **17.2 bps** (95% CI [15.6, 18.7]), on **94.7% of 300 independent
 paired paths**.
 
-Ablation locates essentially all of the damage in one half of the rule:
+Ablation locates essentially all of that gap in one half of the rule:
 
 ![Ablation](results/fig2_ablation.png)
 
 The "ramp" component (speed up when the market moves against you) is roughly
-neutral. The "ease" component (slow down when it moves in your favour) is the
-problem: it is a large asymmetric intervention betting on momentum that this
-series does not have.
+neutral. The "ease" component (slow down when it moves in your favour) is where the gap
+comes from. Parts I to III read this as a failed bet on momentum. Part V shows it is a
+selection effect: the ease rule skips the cheapest fills, the signal then cancels the
+order, and a metric that only counts traded shares records a higher average price.
 
 ## Design
 
@@ -46,6 +66,7 @@ src/
   signals.py     MA crossover, z-score reversion, ACF from the definition
   engine.py      event-driven backtest, participation caps, square-root impact
   metrics.py     implementation shortfall (and the broken version, kept on purpose)
+  accounting.py  complete cost accounting: traded shares, untraded shares, impact, fees
   validation.py  walk-forward and paired Monte Carlo
 experiments/
   01_order_size_vs_liquidity.py   when does the volume cap actually bind?
@@ -54,8 +75,14 @@ experiments/
   04_walk_forward.py              3 folds, and why that is not enough
   05_monte_carlo.py               300 paths, paired, with ablation
   06_make_figures.py              README figures
+  08-12                           Part III: regimes, the inverted rule, shortfall vs P&L
+  13-15                           Part IV: calibrated generator, rerun under real assumptions
+  16_anchor_audit.py              Part V: Bugs #5 and #6 in the reference price
+  17_single_order_lab.py          Part V: why the ease rule looked bad (theorem + lab)
+  18_complete_accounting.py       Part V: the flagship comparison with nothing left out
+  19_speed_and_capacity.py        Part V: speed under both metrics; when speed pays
 tests/
-  test_engine.py                  11 tests, several are regression guards for real bugs
+  test_engine.py                  17 tests, several are regression guards for real bugs
 ```
 
 ## Running it
@@ -64,6 +91,7 @@ tests/
 pip install -r ../requirements.txt
 cd execution-research
 python experiments/05_monte_carlo.py     # the headline result
+python experiments/18_complete_accounting.py   # the corrected result (~4 min)
 python -m pytest tests/ -q               # or: python tests/test_engine.py
 ```
 
@@ -72,21 +100,18 @@ Everything is seeded and self-contained — no external data required, and
 
 ## Honest limitations
 
-- **Synthetic data.** No real market data was available in the build environment.
-  This buys statistical power (hundreds of independent realisations) at the cost
-  of realism. *Part IV tested the two biggest synthetic assumptions against real data,
-  listed below.*
-- ~~**Volume is drawn iid**, so the point-in-time engine here is handicapped
-  unrealistically.~~ **Settled in Part IV.** A calibrated generator with real volume
-  persistence (`src/data_calibrated.py`) changes the paired results by at most 3.8 bps
-  and no verdict. The old claim that real volume forecasts correlate 0.6–0.8 was wrong:
-  on real AAPL the trailing-20-day forecast correlates **0.13**.
-- ~~**The impact constant `C = 0.6` is a literature value**, not calibrated.~~
-  **Settled in Part IV.** Real Binance trades imply C ≈ **2.28** (95% CI 1.77–2.76),
-  measured from aggregate net flow, a rough proxy for one trader's impact.
-  At that level the adaptive rule still loses (+17.8 bps), and a best participation
-  rate (8–16%) appears. See [`docs/FINDINGS_PART_IV.md`](docs/FINDINGS_PART_IV.md).
+- **Synthetic data.** Prices are simulated. That buys statistical power (hundreds of
+  independent paths) at the cost of realism. Part IV tested the two biggest synthetic
+  assumptions against real data: realistic volume changes no verdict, and the impact
+  constant matters only for magnitudes.
+- **The impact constant is known only to a factor of about two.** Real Binance trades put
+  the engine's cost constant at 1.5 (square-root form) or 4.1 to 5.5 (linear), against the
+  0.6 used originally. Public data cannot tell the two shapes apart for a single trader's
+  order. Every Part V conclusion was run under all four and none changes sign.
+- **The account is too large for its market.** Each order is about 55% of a day's volume,
+  so impact dominates. Part V shows speed only pays for a much smaller account with a real
+  edge.
+- **The signal has no edge by design.** That isolates execution from strategy, but it also
+  means "follow the signal less" won on cost in every setting tested.
 - **Monte Carlo removes sampling error, not model error.** Nothing here supports a
   claim about real markets.
-- **Still open:** why the "ease" half of the rule loses (Part III §1), and metaorder-level
-  impact (needs data on individual parent orders).

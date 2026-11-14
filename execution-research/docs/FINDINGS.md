@@ -1,5 +1,10 @@
 # Findings: three bugs, two retractions, one result
 
+> **Read with [Part V](FINDINGS_PART_V.md).** Every number here reproduces. But the
+> metric they are all measured in, fill price of the shares that traded, turned out to
+> have two anchoring bugs (#5, #6) and a missing term for untraded shares. "The result
+> that survived" below is a true statement about that metric and not a cost.
+
 This document is the point of the project. The engine is ordinary; what is worth
 reading is the sequence of measurement errors that each *reversed the conclusion*,
 and the two claims that had to be withdrawn after being stated.
