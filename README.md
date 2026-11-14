@@ -24,6 +24,11 @@ measurement error that had to be corrected to reach them.
 | Retraction #3 | judged a component by forecast accuracy, not by its cost | withdrawn |
 | Correction #4 | reported a shortfall result as *the* finding; P&L reverses it | claim narrowed |
 
+**Part IV (Nov 2026)** re-tested this result with an impact constant measured on real
+trades (2.28, not the assumed 0.6) and with realistic volume. The adaptive rule still loses
+in all 10 conditions, and a "best execution speed" appears that the old model could not
+produce. See [`docs/FINDINGS_PART_IV.md`](execution-research/docs/FINDINGS_PART_IV.md).
+
 ## [→ Signal Parameter Research](signal-research/)
 
 Searching 34 moving-average window pairs on data built to contain no edge produces
@@ -54,6 +59,9 @@ land on **no validated signal, and no profitable strategy net of realistic costs
 > A Q-learning agent that correctly refuses to trade because the cost outweighs a
 > noisy signal is a working answer, not a failed one.
 
+**Part IV (Nov 2026)** extended the OFI test to all 9 pairs, pre-registered and corrected
+for multiple testing: 0 of 9 pass out-of-sample, and nothing is tradeable.
+
 ## Supporting work
 
 | Directory | What it contains |
@@ -62,6 +70,11 @@ land on **no validated signal, and no profitable strategy net of realistic costs
 | [`data-engineering/`](data-engineering/) | pandas mechanics; a `merge_asof` lookahead demo that leaks earnings 25 days early |
 | [`stochastic-processes/`](stochastic-processes/) | Brownian motion and a volatility signature plot |
 | [`interactive/`](interactive/) | Browser-based trading simulator and study tools |
+
+## Change history
+
+See [`CHANGELOG.md`](CHANGELOG.md) and the illustrated
+[`research_update_part_iv.pdf`](research_update_part_iv.pdf).
 
 ## Stack
 

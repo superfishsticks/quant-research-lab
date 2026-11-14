@@ -52,6 +52,11 @@ iid. Real market volume autocorrelates ~0.6–0.8. So this *overstates* the bias
 engine's advantage and handicaps the corrected one. The direction of the
 conclusion holds; the magnitude is a data artifact.
 
+> **Corrected in Part IV.** "Autocorrelates ~0.6–0.8" is about lag-1 autocorrelation,
+> not about how well a trailing 20-day average forecasts today's volume. On real AAPL
+> that forecast correlates only **0.13** with actual volume, so the handicap here was
+> mostly realistic. See [`FINDINGS_PART_IV.md`](FINDINGS_PART_IV.md), Study C.
+
 ---
 
 ## Bug #2 — The cost metric averaged ratios

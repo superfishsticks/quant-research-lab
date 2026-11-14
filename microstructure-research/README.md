@@ -72,6 +72,23 @@ here, only results, to keep this repo lean and reproducible from source. **Resul
 `unit7/results/` — cost-sweep tables/chart, the position-trace and equity-curve charts, and
 `breadth_test_summary.csv` (the full multi-seed breadth numbers).
 
+## Follow-up studies (Part IV, Nov 2026)
+
+**OFI on all nine pairs: [`ofi-breadth/`](ofi-breadth/).** The published OFI regression
+was run unchanged on all 9 pairs, plus one volatility-conditional variant. The test was
+pre-registered ([`PREREGISTRATION.md`](ofi-breadth/PREREGISTRATION.md)) with a
+Holm correction for 9 tries. **0 of 9 pass either version out-of-sample.** In-sample, 4 of 9
+looked significant, and 2 of those flipped sign out of sample. SOL and DOGE show a small,
+consistent reversal (significant on the full sample, not on the 30% held out). The largest
+predicted next-minute move is 0.34 bps, against a 15–20 bps round-trip fee, so there is no
+tradeable edge.
+
+**What impact do real trades imply? [`impact-calibration/`](impact-calibration/).** This
+uses the same 9-pair data to estimate the square-root impact constant that the execution
+engine assumed (0.6). The daily estimate is **2.28** (95% CI 1.77–2.76). The shape is
+closer to linear at hour-scale windows. The result feeds back into the execution study:
+[`../execution-research/docs/FINDINGS_PART_IV.md`](../execution-research/docs/FINDINGS_PART_IV.md).
+
 ## Honest framing, stated once, applies throughout
 Every "0.00%" or "zero activity" result above is a *correct, structural* answer given the stated
 cost assumption (Binance's real published fee schedule) — not a bug, and checked mechanistically

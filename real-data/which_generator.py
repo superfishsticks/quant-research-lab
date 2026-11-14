@@ -1,7 +1,15 @@
 """Untangling which data was used where, and what 'realistic' actually meant."""
+import os, sys
 import numpy as np, pandas as pd
+_HERE = os.path.dirname(os.path.abspath(__file__))
+# path_mom lives in execution-research/experiments/regime_paths.py and make_path in
+# execution-research/unit5_core.py; this script originally imported them from a flat
+# working folder (module 'adaptive_in_momentum', never committed), so it failed when run
+# from the repo. Fixed 2026-11 (see CHANGELOG.md).
+sys.path[:0] = [os.path.join(_HERE, '..', 'execution-research'),
+                os.path.join(_HERE, '..', 'execution-research', 'experiments')]
 from liquidity_test import AAPL
-from adaptive_in_momentum import path_mom
+from regime_paths import path_mom
 from unit5_core import make_path
 
 def acf(x,k=1):

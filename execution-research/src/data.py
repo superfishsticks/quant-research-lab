@@ -44,6 +44,11 @@ def volume_forecast_quality(d):
     barely at all -- volume is drawn iid, so a trailing mean predicts nothing
     (corr ~= 0.02). Real market volume autocorrelates ~0.6-0.8. Reported openly
     because it means the point-in-time engine here is handicapped unrealistically.
+
+    CORRECTED (Part IV): lag-1 autocorrelation is not forecast quality. On real AAPL
+    the same trailing-20-day forecast correlates only ~0.13 with actual volume, so
+    the handicap is mostly realistic. See src/data_calibrated.py and
+    docs/FINDINGS_PART_IV.md (Study C).
     """
     f = d["vol_forecast"].dropna()
     a = d["volume"].loc[f.index]

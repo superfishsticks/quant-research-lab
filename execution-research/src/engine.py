@@ -41,10 +41,13 @@ class Config:
     capital: float = INITIAL_CAPITAL
     cost_pct: float = COST_PCT
     impact_c: float = IMPACT_C
+    impact_delta: float = 0.5      # 0.5 = square-root law (default, published runs); 1.0 = linear
 
     def __str__(self):
         if self.mode == "fixed":
             return f"fixed {self.participation*100:.0f}%"
+        if self.mode == "inverted":
+            return f"inverted {self.participation*100:.0f}% k={self.k:g}"
         parts = [] if (self.ramp and self.ease) else \
                 (["ramp-only"] if self.ramp else ["ease-only"])
         tag = (" " + ",".join(parts)) if parts else ""
@@ -63,6 +66,14 @@ def _participation_rate(cfg, direction, price_dec, ref):
         return cfg.participation, np.nan
 
     adverse = direction * (price_dec - ref) / ref
+    if cfg.mode == "inverted":
+        # Part III's inverted rule (experiments/_inverted.py), folded into the engine:
+        # speed up when the market moves FOR you, slow down when it moves AGAINST you.
+        u = 1.0 + (cfg.k * max(0.0, -adverse) if cfg.ramp else 0.0)
+        if cfg.ease:
+            u *= 0.5 if adverse > 0.003 else 1.0
+        u = float(np.clip(u, 0.4, 3.0))
+        return float(np.clip(cfg.participation * u, 0.01, 0.25)), adverse
     u = 1.0 + (cfg.k * max(0.0, adverse) if cfg.ramp else 0.0)
     if cfg.ease:
         u *= 0.5 if adverse < -0.003 else 1.0
@@ -105,7 +116,7 @@ def backtest(d, cfg=None, signal_col="signal"):
             allowed = part * vol_for_cap           # ALLOWED -- market's constraint
             qty = min(abs(gap), allowed, REALISM_CAP * row["volume"])
             if qty > 0:
-                impact = (cfg.impact_c * sigma * np.sqrt(qty / row["volume"])
+                impact = (cfg.impact_c * sigma * (qty / row["volume"]) ** cfg.impact_delta
                           if cfg.impact else 0.0)
                 fill_price = close * (1 + direction * impact)
                 notional = qty * fill_price

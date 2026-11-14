@@ -11,3 +11,6 @@ venv/
 # Unit 6/7 raw & regenerable data (multi-GB, reproducible via pull_and_bucket.py)
 microstructure-research/raw/
 microstructure-research/breadth_data/
+
+# Part IV: per-window impact data (27MB), regenerate with impact-calibration/calibrate_impact.py
+microstructure-research/impact-calibration/results/impact_windows.csv

@@ -1,0 +1,7 @@
+stat,real_low,real_high,original,calibrated,calibrated_in_range
+ret_acf,-0.09,0.09,-0.003,-0.001,True
+absret_acf,0.03,0.14,0.003,0.073,True
+logv_acf,0.37,0.64,0.001,0.436,True
+corr_logv_absret,0.48,0.57,0.002,0.564,True
+sd_logv,0.3,0.36,0.586,0.333,True
+fcst_corr (trailing-20d volume forecast vs actual),0.121,0.126,-0.026,0.134,
